@@ -1,0 +1,71 @@
+.transparent-textarea {
+   background-color: transparent;
+   border: none;
+   color: white;
+   font-size: 1rem;
+   line-height: 1.5;
+   width: 100%;
+   padding: 0;
+   margin: 0;
+   resize: none;
+   overflow-y: scroll; /* Allow vertical scrolling */
+   scrollbar-width: none; /* Hide scrollbar for Firefox */
+   -ms-overflow-style: none; /* Hide scrollbar for IE/Edge */
+   outline: none;
+   height: auto; /* Let height be determined by content */
+}
+
+.transparent-textarea::-webkit-scrollbar {
+   display: none; /* Hide scrollbar for Chrome, Safari, and Opera */
+}
+
+.transparent-textarea:focus {
+   outline: none; /* Remove focus outline */
+}
+
+.list-group-item {
+   background-color: rgb(221, 233, 243);
+   cursor: pointer;
+   width: 100%;
+   margin-bottom: 8px;
+}
+
+.list-group-item.bg-success {
+   background-color: #28a745;
+   /* Match the success color */
+}
+
+.text-light {
+   color: white;
+}
+
+.btn-primary,
+.btn-success,
+.btn-outline-light {
+   margin-bottom: 16px;
+   margin-left: 5px;
+}
+.textarea-container {
+   overflow: hidden; /* Hide scrollbar on the container */
+   position: relative; /* Enable positioning for scrollbar indicator */
+ }
+ .textarea-container::-webkit-scrollbar { /* WebKit scrollbar style */
+   display: none; /* Hide default scrollbar */
+ }
+ 
+ .textarea-container::after { /* Custom scrollbar indicator */
+   content: "";
+   position: absolute;
+   top: 0;
+   right: 0;
+   width: 5px; /* Adjust width as needed */
+   height: 100%; /* Adjust height as needed */
+   background-color: rgba(0, 0, 0, 0.2); /* Customize color and opacity */
+   opacity: 0; /* Initially hidden */
+   transition: opacity 0.2s ease-in-out; /* Smooth fade-in on hover */
+ }
+ 
+ .textarea-container:hover::after {
+   opacity: 1; /* Show indicator on hover */
+ }
+ 
