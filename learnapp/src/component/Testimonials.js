@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, MotionConfig } from 'framer-motion';
 
 // Placeholder reviews. Replace names and quotes with real student feedback.
 const reviews = [
@@ -19,18 +20,28 @@ const reviews = [
 const rowA = reviews.slice(0, 6);
 const rowB = reviews.slice(6);
 
+const EASE = [0.22, 1, 0.36, 1];
 const fade = 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)';
+const initials = (name) => name.split(' ').map((w) => w[0]).slice(0, 2).join('');
 
 function Card({ r, hidden }) {
     return (
         <figure
             aria-hidden={hidden || undefined}
-            className="mr-6 w-[300px] shrink-0 border border-black/10 bg-white p-6 md:w-[380px]"
+            className="mr-6 w-[300px] shrink-0 rounded-2xl border border-zinc-200 bg-white p-6 transition-colors duration-150 hover:border-zinc-300 md:w-[380px]"
         >
-            <blockquote className="text-base leading-relaxed text-black/70">“{r.quote}”</blockquote>
-            <figcaption className="mt-5">
-                <span className="block text-sm font-semibold text-[#f04800]">{r.name}</span>
-                <span className="block text-xs text-black/50">{r.role}</span>
+            <blockquote className="text-[15px] leading-relaxed text-zinc-700 md:text-base">“{r.quote}”</blockquote>
+            <figcaption className="mt-5 flex items-center gap-3">
+                <span
+                    aria-hidden="true"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600"
+                >
+                    {initials(r.name)}
+                </span>
+                <span className="min-w-0">
+                    <span className="tm-head block truncate text-sm font-semibold text-zinc-900">{r.name}</span>
+                    <span className="block truncate text-xs text-zinc-500">{r.role}</span>
+                </span>
             </figcaption>
         </figure>
     );
@@ -51,8 +62,15 @@ function Row({ list, reverse = false, duration }) {
 
 export default function Testimonials() {
     return (
-        <section className=" bg-white text-[#0a0a0a]">
-            <style>{`
+        <MotionConfig reducedMotion="user">
+            <section className="tm bg-[#F8F9FA] py-20 text-zinc-900 md:py-28">
+                <style>{`
+            @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
+
+            .tm { font-family:'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+            .tm-head { font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif; letter-spacing:-0.02em; }
+
+            /* Linear on purpose: a marquee has to move at a constant speed. Transform only. */
             @keyframes tm-left  { from { transform: translateX(0); }    to { transform: translateX(-50%); } }
             @keyframes tm-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
             .tm-track { animation: tm-left var(--dur, 60s) linear infinite; }
@@ -64,14 +82,23 @@ export default function Testimonials() {
             }
          `}</style>
 
-            <div className="md:mx-6 md:border-x md:border-black/10">
-                <h2 className="px-6 py-10 text-3xl font-bold md:px-10 md:text-4xl text-center">What learners say</h2>
+                <div className="md:mx-6">
+                    <motion.h2
+                        className="tm-head px-6 pb-12 text-center text-3xl font-bold md:px-10 md:text-4xl"
+                        initial={{ opacity: 0, y: 8 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-40px' }}
+                        transition={{ duration: 0.4, ease: EASE }}
+                    >
+                        What learners say
+                    </motion.h2>
 
-                <div className="space-y-6 overflow-hidden  py-8">
-                    <Row list={rowA} duration="55s" />
-                    <Row list={rowB} reverse duration="65s" />
+                    <div className="space-y-6 overflow-hidden py-2">
+                        <Row list={rowA} duration="55s" />
+                        <Row list={rowB} reverse duration="65s" />
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </MotionConfig>
     );
 }
