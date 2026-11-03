@@ -1,41 +1,51 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion, MotionConfig } from 'framer-motion';
 
-// ---- BRAND COLOURS: change these to match your palette --------------------
-const BRAND = '#f04800'; // orange used in the old component
-const INK = '#0a0a0a';
-const WHITE = '#ffffff';
-const TINT = '#ffd9c9'; // light tint of the brand colour
-const SOFT = '#ff8a5c'; // mid tint of the brand colour
-const IDLE_BG = '#f4f4f4'; // collapsed card background
+// ---- PALETTE: Warm Paper & Academic Cobalt --------------------------------
+const COBALT = '#2563EB';
+const COBALT_SOFT = '#EFF6FF'; // light tint of cobalt
+const CHARCOAL = '#18181B';
+const EMERALD = '#10B981';
+const WHITE = '#FFFFFF';
 
 // bg = open card, num = big number, accent = title + text, wave = wavy line
 const items = [
    {
       title: 'Learn at your pace',
       text: 'Open a subject, read each topic and mark it done when you are ready.',
-      bg: BRAND, num: INK, accent: WHITE, wave: 'rgba(0,0,0,0.12)',
+      bg: COBALT, num: WHITE, accent: WHITE, wave: 'rgba(255,255,255,0.14)',
    },
    {
       title: 'Teach your way',
       text: 'Instructors add and edit topics any time, so the material stays current.',
-      bg: INK, num: BRAND, accent: WHITE, wave: 'rgba(255,255,255,0.10)',
+      bg: CHARCOAL, num: '#60A5FA', accent: WHITE, wave: 'rgba(255,255,255,0.08)',
    },
    {
       title: 'Track your progress',
       text: 'Completed topics turn green, so you always see what is left.',
-      bg: SOFT, num: INK, accent: INK, wave: 'rgba(0,0,0,0.10)',
+      bg: EMERALD, num: CHARCOAL, accent: CHARCOAL, wave: 'rgba(0,0,0,0.10)',
    },
    {
       title: 'Join the community',
       text: 'Ask questions and get answers from classmates and educators.',
-      bg: TINT, num: BRAND, accent: INK, wave: 'rgba(240,72,0,0.18)',
+      bg: COBALT_SOFT, num: COBALT, accent: CHARCOAL, wave: 'rgba(37,99,235,0.10)',
    },
 ];
 
 const n = items.length;
 const GAP = 12; // px gap between cards
-const EASE = 'cubic-bezier(.65,0,.35,1)'; // smooth in-out
-const DURATION = 800; // ms
+const EASE = [0.22, 1, 0.36, 1];
+// The open card changes size through framer-motion's layout animation,
+// which moves cards with transforms instead of animating width or flex-grow.
+const LAYOUT = { type: 'spring', stiffness: 500, damping: 42 };
+
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
+
+.cc { font-family:'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+.cc-head { font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif; letter-spacing:-0.02em; }
+.cc-mono { font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace; font-variant-numeric:tabular-nums; }
+`;
 
 export default function CircleCompo() {
    const [active, setActive] = useState(0);
@@ -66,95 +76,107 @@ export default function CircleCompo() {
    const contentW = Math.max(0, trackW - (n - 1) * (strip + GAP));
 
    return (
-      <section className="bg-white px-4 py-16 text-[#0a0a0a] md:px-8 md:py-24">
-         <h2 className="pb-8 text-center text-2xl font-medium md:text-3xl">
-            How it <span className="font-serif italic">works</span>
-         </h2>
+      <MotionConfig reducedMotion="user">
+         <section className="cc bg-[#F8F9FA] px-4 py-16 text-zinc-900 md:px-8 md:py-24">
+            <style>{css}</style>
 
-         <div
-            ref={trackRef}
-            className="flex h-[420px] w-full select-none md:h-[500px]"
-            style={{ gap: GAP }}
-            role="tablist"
-            aria-label="Highlights"
-         >
-            {items.map((it, i) => {
-               const isActive = i === active;
-               return (
-                  <button
-                     key={it.title}
-                     type="button"
-                     role="tab"
-                     aria-selected={isActive}
-                     aria-label={it.title}
-                     onClick={() => setActive(i)}
-                     className="relative overflow-hidden rounded-2xl text-left will-change-[flex-grow] motion-reduce:!transition-none"
-                     style={{
-                        // basis is always the strip width; only flex-grow animates (0 -> 1),
-                        // so the open card takes all leftover space and the motion stays smooth
-                        flex: `${isActive ? 1 : 0} 0 ${strip}px`,
-                        minWidth: strip,
-                        backgroundColor: isActive ? it.bg : IDLE_BG,
-                        cursor: isActive ? 'default' : 'pointer',
-                        transition: `flex-grow ${DURATION}ms ${EASE}, background-color ${DURATION}ms ${EASE}`,
-                     }}
-                  >
-                     {/* Content layer: fixed width = open width */}
-                     <div className="absolute left-0 top-0 h-full" style={{ width: contentW }}>
-                        {/* Wavy line */}
-                        <svg
-                           viewBox="0 0 1000 400"
-                           preserveAspectRatio="none"
-                           className="pointer-events-none absolute inset-0 h-full w-full"
-                           aria-hidden="true"
-                        >
-                           <path
-                              d="M -40 300 C 40 120 200 80 270 220 C 330 340 430 330 500 190 C 560 70 590 -10 640 -10 C 700 -10 730 120 790 230 C 850 340 950 340 1040 200"
-                              fill="none"
-                              strokeWidth="90"
+            <motion.h2
+               className="cc-head pb-10 text-center text-2xl font-bold md:text-4xl"
+               initial={{ opacity: 0, y: 8 }}
+               whileInView={{ opacity: 1, y: 0 }}
+               viewport={{ once: true, margin: '-40px' }}
+               transition={{ duration: 0.4, ease: EASE }}
+            >
+               How it works
+            </motion.h2>
+
+            <div
+               ref={trackRef}
+               className="mx-auto flex h-[420px] w-full max-w-8xl select-none md:h-[500px]"
+               style={{ gap: GAP }}
+               role="tablist"
+               aria-label="Highlights"
+            >
+               {items.map((it, i) => {
+                  const isActive = i === active;
+                  return (
+                     <motion.button
+                        key={it.title}
+                        layout
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={it.title}
+                        onClick={() => setActive(i)}
+                        initial={{ opacity: 0, y: 8 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-40px' }}
+                        transition={{
+                           layout: LAYOUT,
+                           default: { duration: 0.35, ease: EASE, delay: i * 0.04 },
+                        }}
+                        className={`relative overflow-hidden border text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F9FA] ${isActive ? '' : 'border-zinc-200 bg-white hover:bg-zinc-100'
+                           }`}
+                        style={{
+                           // basis is always the strip width; the open card takes all leftover space.
+                           // The size change itself is animated by `layout`, using transforms.
+                           flex: `${isActive ? 1 : 0} 0 ${strip}px`,
+                           minWidth: strip,
+                           borderRadius: 16, // set here so framer-motion keeps corners round while animating
+                           cursor: isActive ? 'default' : 'pointer',
+                           ...(isActive ? { backgroundColor: it.bg, borderColor: it.bg } : {}),
+                        }}
+                     >
+                        {/* Content layer: fixed width = open width */}
+                        <motion.div layout className="absolute left-0 top-0 h-full" style={{ width: contentW }}>
+                           {/* Wavy line */}
+                           <svg
+                              viewBox="0 0 1000 400"
+                              preserveAspectRatio="none"
+                              className="pointer-events-none absolute inset-0 h-full w-full"
+                              aria-hidden="true"
+                           >
+                              <path
+                                 d="M -40 300 C 40 120 200 80 270 220 C 330 340 430 330 500 190 C 560 70 590 -10 640 -10 C 700 -10 730 120 790 230 C 850 340 950 340 1040 200"
+                                 fill="none"
+                                 strokeWidth="90"
+                                 className="transition-[stroke] duration-300"
+                                 style={{ stroke: isActive ? it.wave : '#E4E4E7' }}
+                              />
+                           </svg>
+
+                           {/* Number: centred in the collapsed strip */}
+                           <span
+                              className="cc-mono absolute left-0 top-4 block text-center text-4xl font-semibold leading-none transition-colors duration-300 md:top-6 md:text-6xl"
                               style={{
-                                 stroke: isActive ? it.wave : '#d4d4d8',
-                                 transition: `stroke ${DURATION}ms ${EASE}`,
+                                 width: strip,
+                                 color: isActive ? it.num : CHARCOAL,
                               }}
-                           />
-                        </svg>
-
-                        {/* Number: centred in the collapsed strip */}
-                        <span
-                           className="absolute left-0 top-4 block text-center text-5xl font-bold leading-none md:top-6 md:text-7xl"
-                           style={{
-                              width: strip,
-                              color: isActive ? it.num : INK,
-                              transition: `color ${DURATION}ms ${EASE}`,
-                           }}
-                        >
-                           {i + 1}
-                        </span>
-
-                        {/* Title + text: fade in after the card has started opening */}
-                        <div
-                           className="absolute top-0 h-full"
-                           style={{
-                              left: strip,
-                              right: 24,
-                              color: it.accent,
-                              opacity: isActive ? 1 : 0,
-                              transform: `translateX(${isActive ? 0 : 24}px)`,
-                              transition: `opacity 500ms ${EASE} ${isActive ? 300 : 0}ms, transform 600ms ${EASE} ${isActive ? 300 : 0}ms`,
-                           }}
-                        >
-                           <span className="mt-4 block font-serif text-3xl italic leading-tight md:mt-6 md:text-6xl">
-                              {it.title}
+                           >
+                              {i + 1}
                            </span>
-                           <span className="absolute bottom-6 left-0 block max-w-xl text-sm leading-relaxed md:bottom-10 md:text-lg">
-                              {it.text}
-                           </span>
-                        </div>
-                     </div>
-                  </button>
-               );
-            })}
-         </div>
-      </section>
+
+                           {/* Title + text: fade in after the card has started opening */}
+                           <motion.div
+                              className="absolute top-0 h-full"
+                              style={{ left: strip, right: 24, color: it.accent }}
+                              initial={false}
+                              animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : 24 }}
+                              transition={{ duration: 0.35, ease: EASE, delay: isActive ? 0.2 : 0 }}
+                           >
+                              <span className="cc-head mt-4 block text-3xl font-bold leading-[1.1] md:mt-6 md:text-5xl">
+                                 {it.title}
+                              </span>
+                              <span className="absolute bottom-6 left-0 block max-w-xl text-sm leading-relaxed md:bottom-10 md:text-lg">
+                                 {it.text}
+                              </span>
+                           </motion.div>
+                        </motion.div>
+                     </motion.button>
+                  );
+               })}
+            </div>
+         </section>
+      </MotionConfig>
    );
 }
