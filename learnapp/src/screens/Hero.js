@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import ParticleLogo from '../component/ParticleLogo';
 
 // Headline's second line rotates through these
 const phrases = ['master skills', 'build projects', 'land your first job'];
@@ -13,34 +15,40 @@ const slides = [
 ];
 const n = slides.length;
 
+/* ---------- Motion tokens ---------- */
+const EASE = [0.22, 1, 0.36, 1];
+const SPRING = { type: 'spring', stiffness: 500, damping: 30 };
+const CURVE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
+const TRACK_PX = 160; // width of the slider track (w-40)
+
+const stagger = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
+};
+const rise = {
+    hidden: { opacity: 0, y: 8 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
+};
+
 const css = `
-@keyframes hero-vline { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes hero-hline { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes hero-wipe  { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes hero-rise  { from { transform: translateY(110%); } to { transform: translateY(0); } }
-@keyframes hero-fade  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes roll-out   { from { transform: translateY(0); } to { transform: translateY(-110%); } }
-@keyframes roll-in    { from { transform: translateY(110%); } to { transform: translateY(0); } }
-.hv { transform-origin: top;  animation: hero-vline .9s cubic-bezier(.65,0,.35,1) both; }
-.hh { transform-origin: left; animation: hero-hline .9s cubic-bezier(.65,0,.35,1) both; }
-.hw { animation: hero-wipe .8s cubic-bezier(.65,0,.35,1) .2s both; }
-.hr { animation: hero-rise .7s cubic-bezier(.22,1,.36,1) both; }
-.hf { animation: hero-fade .7s ease-out both; }
-.ro { animation: roll-out .6s cubic-bezier(.65,0,.35,1) both; }
-.ri { animation: roll-in .6s cubic-bezier(.65,0,.35,1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .hv, .hh, .hw, .hr, .hf, .ro, .ri { animation: none !important; }
-}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+.hero { font-family:'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+.hero-head { font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif; letter-spacing:-0.02em; }
+.hero-mono { font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace; font-variant-numeric:tabular-nums; letter-spacing:0; }
 `;
+
+const FOCUS =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
 // Text that rolls up on hover (the copy sits twice, one above the other)
 function RollText({ children }) {
     return (
         <span className="relative block h-[1.25em] overflow-hidden leading-[1.25]">
-            <span className="block transition-transform duration-300 group-hover:-translate-y-full">{children}</span>
+            <span className={`block transition-transform duration-300 ${CURVE} group-hover:-translate-y-full motion-reduce:transition-none`}>{children}</span>
             <span
                 aria-hidden="true"
-                className="absolute left-0 top-full block transition-transform duration-300 group-hover:-translate-y-full"
+                className={`absolute left-0 top-full block transition-transform duration-300 ${CURVE} group-hover:-translate-y-full motion-reduce:transition-none`}
             >
                 {children}
             </span>
@@ -56,12 +64,14 @@ function Letters({ text, offset = 0, className = '' }) {
             aria-hidden="true"
             className="-mb-[0.04em] -mt-[0.12em] inline-block overflow-hidden pb-[0.04em] pt-[0.12em] align-bottom"
         >
-            <span
-                className={`hr inline-block ${className}`}
-                style={{ animationDelay: `${0.35 + (offset + i) * 0.04}s`, animationDuration: '.6s' }}
+            <motion.span
+                className={`inline-block ${className}`}
+                initial={{ y: '110%' }}
+                animate={{ y: 0 }}
+                transition={{ duration: 0.6, ease: EASE, delay: 0.35 + (offset + i) * 0.04 }}
             >
                 {ch}
-            </span>
+            </motion.span>
         </span>
     ));
 }
@@ -106,146 +116,197 @@ export default function Hero() {
     const prev = () => setSlide((s) => (s - 1 + n) % n);
     const s = slides[slide];
     const pct = (i) => `${(i / (n - 1)) * 100}%`;
+    const frac = (i) => i / (n - 1);
+
+    const ctrl = `rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900 ${FOCUS}`;
 
     return (
-        <section
-            className="relative flex flex-col overflow-hidden"
-            style={{ minHeight: `calc(100svh - ${navH}px)` }}
-        >
-            <style>{css}</style>
+        <MotionConfig reducedMotion="user">
+            <section
+                className="hero flex flex-col bg-[#F8F9FA] px-4 pb-4 pt-3 text-zinc-900 md:px-6 md:pb-6"
+                style={{ minHeight: `calc(100svh - ${navH}px)` }}
+            >
+                <style>{css}</style>
 
-            <div className="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-[#f04800]/30 blur-[120px]" />
-            <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-[#f04800]/25 blur-[120px]" />
-
-            <div className="relative grid flex-1 grid-cols-1 md:mx-6 md:grid-cols-12">
-                {/* grid lines that draw in */}
-                <span aria-hidden="true" className="hv pointer-events-none absolute left-0 top-0 hidden h-full w-px bg-white/10 md:block" />
-                <span aria-hidden="true" className="hv pointer-events-none absolute right-0 top-0 hidden h-full w-px bg-white/10 md:block" style={{ animationDelay: '.1s' }} />
-                <span aria-hidden="true" className="hv pointer-events-none absolute left-[41.6667%] top-0 hidden h-full w-px bg-white/10 md:block" style={{ animationDelay: '.2s' }} />
-                <span aria-hidden="true" className="hv pointer-events-none absolute left-[75%] top-0 hidden h-full w-px bg-white/10 md:block" style={{ animationDelay: '.3s' }} />
-
-                {/* Left: intro copy */}
-                <div className="flex flex-col justify-center gap-6 border-b border-white/10 p-6 md:col-span-5 md:border-b-0 md:p-10">
-                    <p className="hf max-w-sm text-sm leading-relaxed text-white/80" style={{ animationDelay: '.7s' }}>
-                        We believe education should be accessible, engaging, and shaped around each learner’s needs.
-                    </p>
-                    <p className="hf max-w-sm text-sm leading-relaxed text-white/80" style={{ animationDelay: '.8s' }}>
-                        By closing knowledge gaps, we help students and professionals reach their full potential.
-                    </p>
-                    <Link
-                        to="/signup"
-                        className="hf group flex w-fit items-center bg-white px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#f04800] hover:text-white"
-                        style={{ animationDelay: '.9s' }}
+                <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+                    <motion.div
+                        className="grid flex-1 grid-cols-1 md:grid-cols-12"
+                        variants={stagger}
+                        initial="hidden"
+                        animate="show"
                     >
-                        <RollText>Start learning today</RollText>
-                        <span
-                            aria-hidden="true"
-                            className="inline-block w-0 -translate-x-2 overflow-hidden opacity-0 transition-all duration-300 group-hover:ml-2 group-hover:w-4 group-hover:translate-x-0 group-hover:opacity-100"
+                        {/* Left: intro copy */}
+                        <div className="flex flex-col justify-center gap-5 border-b border-zinc-200 p-6 md:col-span-5 md:border-b-0 md:border-r md:p-10">
+                            <motion.p variants={rise} className="max-w-sm leading-relaxed text-zinc-600">
+                                We believe education should be accessible, engaging, and shaped around each learner’s needs.
+                            </motion.p>
+                            <motion.p variants={rise} className="max-w-sm leading-relaxed text-zinc-600">
+                                By closing knowledge gaps, we help students and professionals reach their full potential.
+                            </motion.p>
+                            <motion.div variants={rise} className="w-fit">
+                                <motion.span className="inline-block" whileTap={{ scale: 0.98 }} transition={SPRING}>
+                                    <Link
+                                        to="/signup"
+                                        className={`group inline-flex items-center rounded-lg bg-blue-600 py-3 pl-6 pr-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-blue-700 ${FOCUS}`}
+                                    >
+                                        <RollText>Start learning today</RollText>
+                                        <span
+                                            aria-hidden="true"
+                                            className={`ml-2 inline-block -translate-x-2 opacity-0 transition duration-300 ${CURVE} group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none`}
+                                        >
+                                            →
+                                        </span>
+                                    </Link>
+                                </motion.span>
+                            </motion.div>
+                        </div>
+
+                        {/* Center: blue tile with the rotating headline */}
+                        <motion.div
+                            variants={rise}
+                            className="flex min-h-[260px] flex-col justify-between bg-blue-600 p-6 text-white md:col-span-4 md:p-8"
                         >
-                            →
-                        </span>
-                    </Link>
-                </div>
+                            <span className="hero-head text-lg font-extrabold">Sneak Smart</span>
+                            <h1 className="hero-head text-2xl font-semibold leading-[1.2] sm:text-3xl md:text-4xl">
+                                <span className="block">Get results,</span>
+                                <span className="relative block h-[2.4em] overflow-hidden">
+                                    <AnimatePresence initial>
+                                        <motion.span
+                                            key={roll.cur}
+                                            className="absolute inset-0 block"
+                                            initial={{ y: '110%' }}
+                                            animate={{ y: 0 }}
+                                            exit={{ y: '-110%' }}
+                                            transition={{ duration: 0.5, ease: EASE, delay: roll.tick === 0 ? 0.35 : 0 }}
+                                        >
+                                            {phrases[roll.cur]}
+                                        </motion.span>
+                                    </AnimatePresence>
+                                </span>
+                            </h1>
+                        </motion.div>
 
-                {/* Center: orange tile with the rotating headline */}
-                <div className="hw flex min-h-[260px] flex-col justify-between bg-[#f04800] p-6 md:col-span-4 md:p-8">
-                    <span className="hf text-lg font-extrabold tracking-tight" style={{ animationDelay: '.5s' }}>
-                        Sneak Smart
-                    </span>
-                    <h1 className="text-2xl font-semibold leading-[1.2] sm:text-3xl md:text-4xl">
-                        <span className="block overflow-hidden">
-                            <span className="hr block" style={{ animationDelay: '.55s' }}>Get results,</span>
-                        </span>
-                        <span className="relative block h-[2.4em] overflow-hidden">
-                            {roll.prev !== null && (
-                                <span key={`o${roll.tick}`} className="ro absolute inset-0 block">{phrases[roll.prev]}</span>
-                            )}
-                            <span
-                                key={`i${roll.tick}`}
-                                className={`${roll.tick === 0 ? 'hr' : 'ri'} absolute inset-0 block`}
-                                style={roll.tick === 0 ? { animationDelay: '.7s' } : undefined}
+                        {/* Right: tiles driven by the slider */}
+                        <div className="grid grid-rows-2 border-t border-zinc-200 md:col-span-3 md:border-l md:border-t-0">
+                            <motion.div
+                                variants={rise}
+                                className="relative flex min-h-[180px] flex-col justify-between overflow-hidden bg-zinc-50 p-5"
                             >
-                                {phrases[roll.cur]}
+                                {s.image && (
+                                    <img
+                                        src={s.image}
+                                        alt=""
+                                        className="absolute inset-0 h-full w-full object-cover opacity-30"
+                                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                                    />
+                                )}
+                                <motion.span
+                                    key={`n${slide}`}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.4, ease: EASE }}
+                                    className="hero-mono relative text-xs text-zinc-500"
+                                >
+                                    0{slide + 1} / 0{n}
+                                </motion.span>
+                                <motion.div
+                                    key={`t${slide}`}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.4, ease: EASE, delay: 0.05 }}
+                                    className="relative"
+                                >
+                                    <p className="hero-head text-3xl font-bold md:text-4xl">{s.title}</p>
+                                    <p className="mt-1 text-sm text-zinc-500">
+                                        <span className="hero-mono font-semibold text-blue-600">{s.classes}</span> classes
+                                    </p>
+                                </motion.div>
+                            </motion.div>
+
+                            <motion.div
+                                variants={rise}
+                                className="grid grid-cols-2 border-t border-zinc-200"
+                            >
+                                <div className="flex flex-col justify-center border-r border-zinc-200 p-5">
+                                    <span className="hero-mono text-3xl font-semibold">20k+</span>
+                                    <span className="mt-1 text-xs text-zinc-500">Expert instructors</span>
+                                </div>
+                                <div className="flex min-h-[120px] items-end p-5">
+                                    <motion.p
+                                        key={`d${slide}`}
+                                        initial={{ opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.4, ease: EASE, delay: 0.1 }}
+                                        className="text-xs leading-relaxed text-zinc-600"
+                                    >
+                                        {s.text}
+                                    </motion.p>
+                                </div>
+                            </motion.div>
+                        </div>
+                    </motion.div>
+
+                    {/* Wordmark */}
+                    <div className="grid grid-cols-1 items-end border-t border-zinc-200 bg-white text-zinc-900 md:grid-cols-12">
+                        <h2
+                            aria-label="SneakSmart"
+                            className="px-6 pb-2 pt-8 text-[17vw] font-black leading-[0.85] tracking-tighter md:col-span-8 md:px-10 md:text-[9rem]"
+                        >
+                            <ParticleLogo />
+                        </h2>
+                        <motion.p
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.4, ease: EASE, delay: 0.9 }}
+                            className="px-6 pb-8 text-sm leading-relaxed text-zinc-500 md:col-span-4 md:px-10"
+                        >
+                            Our industry professionals will guide you through your journey.
+                        </motion.p>
+                    </div>
+
+                    {/* Bottom strip: enrolled + working slider */}
+                    <div className="flex flex-wrap items-center justify-between gap-6 border-t border-zinc-200 px-6 py-5 md:px-10">
+                        <div className="group flex items-center gap-3">
+                            <div className="flex -space-x-3">
+                                {['bg-zinc-300', 'bg-blue-300', 'bg-blue-600'].map((c, i) => (
+                                    <span
+                                        key={i}
+                                        className={`h-9 w-9 rounded-full border-2 border-white ${c} transition-transform duration-300 ${CURVE} ${i === 1 ? 'group-hover:translate-x-1' : i === 2 ? 'group-hover:translate-x-2' : ''}`}
+                                    />
+                                ))}
+                            </div>
+                            <span className="text-sm text-zinc-600">
+                                <span className="hero-mono font-semibold text-zinc-900">+140K</span> enrolled
                             </span>
-                        </span>
-                    </h1>
-                </div>
-
-                {/* Right: tiles driven by the slider */}
-                <div className="relative grid grid-rows-2 md:col-span-3">
-                    <span aria-hidden="true" className="hh pointer-events-none absolute left-0 top-1/2 hidden h-px w-full bg-white/10 md:block" style={{ animationDelay: '.3s' }} />
-
-                    <div className="relative flex min-h-[180px] flex-col justify-between overflow-hidden bg-neutral-900/60 p-5">
-                        {s.image && <img src={s.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-                        <span key={`n${slide}`} className="hf relative text-xs text-white/50">
-                            0{slide + 1} / 0{n}
-                        </span>
-                        <div key={`t${slide}`} className="hf relative">
-                            <p className="text-3xl font-bold md:text-4xl">{s.title}</p>
-                            <p className="mt-1 text-sm text-white/70">
-                                <span className="font-semibold text-[#f04800]">{s.classes}</span> classes
-                            </p>
                         </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 border-t border-white/10 md:border-t-0">
-                        <div className="flex flex-col justify-center p-5">
-                            <span className="text-3xl font-bold">20k+</span>
-                            <span className="text-xs text-white/60">Expert instructors</span>
-                        </div>
-                        <div className="flex min-h-[120px] items-end p-5">
-                            <p key={`d${slide}`} className="hf text-xs leading-relaxed text-white/70">{s.text}</p>
+                        <div className="flex items-center gap-4 text-xs text-zinc-500">
+                            <motion.button onClick={prev} whileTap={{ scale: 0.97 }} transition={SPRING} className={ctrl}>Preview</motion.button>
+                            <span className="relative h-px bg-zinc-200" style={{ width: TRACK_PX }}>
+                                <span
+                                    className={`absolute inset-0 origin-left bg-blue-600 transition-transform duration-500 ${CURVE}`}
+                                    style={{ transform: `scaleX(${frac(slide)})` }}
+                                />
+                                {slides.map((sl, i) => (
+                                    <button
+                                        key={sl.title}
+                                        onClick={() => setSlide(i)}
+                                        aria-label={`Show ${sl.title}`}
+                                        className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2"
+                                        style={{ left: pct(i) }}
+                                    />
+                                ))}
+                                <motion.span
+                                    className="pointer-events-none absolute left-0 top-1/2 -ml-1 -mt-1 h-2 w-2 rounded-full bg-blue-600"
+                                    animate={{ x: frac(slide) * TRACK_PX }}
+                                    transition={SPRING}
+                                />
+                            </span>
+                            <motion.button onClick={next} whileTap={{ scale: 0.97 }} transition={SPRING} className={ctrl}>Next</motion.button>
                         </div>
                     </div>
                 </div>
-            </div>
-
-            {/* Wordmark */}
-            <div className="relative grid grid-cols-1 items-end border-y border-white/10 md:mx-6 md:grid-cols-12 md:border-x">
-                <h2
-                    aria-label="SneakSmart"
-                    className="px-6 pb-2 pt-8 text-[17vw] font-black leading-[0.85] tracking-tighter md:col-span-8 md:px-10 md:text-[10rem]"
-                >
-                    <Letters text="Sneak" />
-                    <Letters text="Smart" offset={5} className="text-[#f04800]" />
-                </h2>
-                <p className="hf px-6 pb-8 text-sm text-white/70 md:col-span-4 md:px-10" style={{ animationDelay: '1s' }}>
-                    Our industry professionals will guide you through your journey.
-                </p>
-            </div>
-
-            {/* Bottom strip: enrolled + working slider */}
-            <div className="relative flex flex-wrap items-center justify-between gap-6 px-6 py-6 md:mx-6 md:px-10">
-                <div className="group flex items-center gap-3">
-                    <div className="flex -space-x-3 transition-all duration-300 group-hover:space-x-1">
-                        {['bg-orange-300', 'bg-neutral-400', 'bg-orange-500'].map((c, i) => (
-                            <span key={i} className={`h-9 w-9 rounded-full border-2 border-[#0a0a0a] ${c}`} />
-                        ))}
-                    </div>
-                    <span className="text-xs font-semibold">+140K enrolled</span>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs text-white/60">
-                    <button onClick={prev} className="transition hover:text-white">Preview</button>
-                    <span className="relative h-px w-40 bg-white/20">
-                        <span className="absolute left-0 top-0 h-px bg-[#f04800] transition-all duration-500" style={{ width: pct(slide) }} />
-                        {slides.map((sl, i) => (
-                            <button
-                                key={sl.title}
-                                onClick={() => setSlide(i)}
-                                aria-label={`Show ${sl.title}`}
-                                className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2"
-                                style={{ left: pct(i) }}
-                            />
-                        ))}
-                        <span
-                            className="pointer-events-none absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f04800] transition-all duration-500"
-                            style={{ left: pct(slide) }}
-                        />
-                    </span>
-                    <button onClick={next} className="transition hover:text-white">Next</button>
-                </div>
-            </div>
-        </section>
+            </section>
+        </MotionConfig>
     );
 }
