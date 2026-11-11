@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../utils/api';
 
 const QUOTES = [
    { text: 'Education is the kindling of a flame, not the filling of a vessel.', by: 'Socrates' },
@@ -95,6 +97,7 @@ export default function Login() {
    const [quoteIndex, setQuoteIndex] = useState(0);
 
    const navigate = useNavigate();
+   const { login } = useAuth();
 
    // Rotate quotes every 8 seconds
    useEffect(() => {
@@ -108,13 +111,12 @@ export default function Login() {
       setLoading(true);
 
       const endpoint = isLearner
-         ? 'http://localhost:5000/lms/login'
-         : 'http://localhost:5000/lms/instructor-login';
+         ? '/lms/login'
+         : '/lms/instructor-login';
 
       try {
-         const response = await fetch(endpoint, {
+         const response = await apiFetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(newUser)
          });
          const jsonData = await response.json();
@@ -122,10 +124,7 @@ export default function Login() {
          if (!jsonData.success) {
             setError('Email, password or course code is incorrect. Check them and try again.');
          } else {
-            localStorage.setItem('authToken', jsonData.authtoken);
-            localStorage.setItem('userId', jsonData.id);
-            localStorage.setItem('userData', JSON.stringify(jsonData));
-            localStorage.setItem('isLearner', isLearner);
+            login(jsonData.authtoken, jsonData.user);
             navigate(isLearner ? '/home' : '/instructorhome');
          }
       } catch (err) {
@@ -268,8 +267,12 @@ export default function Login() {
                </form>
 
                <p className="lg-foot">
-                  New here? <Link to="/signup">Create an account</Link>
+                  <Link to="/forgot-password">Forgot password?</Link>
                </p>
+
+               {/* <p className="lg-foot">
+                  New here? <Link to="/signup">Create an account</Link>
+               </p> */}
             </div>
          </main>
       </div>
