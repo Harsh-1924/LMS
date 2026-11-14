@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import { motion, MotionConfig } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../utils/api';
+import ClassPlayer from '../component/ClassPlayer';
+import Footer from '../component/Footer';
+import NavBar from './NavBar';
 
 // Change these if your routes differ
 const SUBJECT_URL = 'http://localhost:5000/lms/subject'; // POST /lms/subject/:code
@@ -14,102 +20,85 @@ const classTitle = (item, i) => {
     return `Class ${i + 1}`;
 };
 
+/* ---------- Motion tokens ---------- */
+const EASE = [0.22, 1, 0.36, 1];
+const SPRING = { type: 'spring', stiffness: 500, damping: 30 };
+
+const stagger = (gap = 0.04, delay = 0) => ({
+    hidden: {},
+    show: { transition: { staggerChildren: gap, delayChildren: delay } },
+});
+const rise = {
+    hidden: { opacity: 0, y: 8 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
+};
+// Completion-style pop: 0.85 -> 1.05 -> 1
+const pop = {
+    hidden: { opacity: 0, scale: 0.85 },
+    show: { opacity: 1, scale: [0.85, 1.05, 1], transition: { duration: 0.4, ease: EASE } },
+};
+
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
 
-.cd { --ink:#14201a; --muted:#5d6b63; --line:#d9e1dc; --paper:#f6f8f6; --brand:#158c43; --orange:#f04800;
-  min-height:100vh; background:#fff; font-family:'Figtree',system-ui,sans-serif; color:var(--ink); }
+.cd { font-family:'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
 .cd *, .cd *::before, .cd *::after { box-sizing:border-box; }
-
-.cd-hero { background:#111113; color:#fff; padding:40px 24px 48px; }
-.cd-in { max-width:1000px; margin:0 auto; }
-.cd-back { display:inline-flex; align-items:center; gap:8px; border:0; background:transparent; padding:6px 10px 6px 0; font:inherit; font-weight:600; color:#c9d3cd; cursor:pointer; border-radius:8px; margin-bottom:20px; }
-.cd-back:hover { color:#fff; }
-.cd-back:focus-visible { outline:2px solid #fff; outline-offset:2px; }
-.cd-code { display:inline-block; font-weight:600; font-size:.85rem; padding:4px 12px; border-radius:999px; background:rgba(240,72,0,.16); color:#ff8a54; margin-bottom:14px; }
-.cd-title { font-family:'Bricolage Grotesque',sans-serif; font-size:clamp(2rem,4.5vw,3.2rem); font-weight:700; letter-spacing:-.02em; line-height:1.1; margin:0 0 1rem; }
-.cd-lead { max-width:68ch; color:#c9d3cd; font-size:1.08rem; line-height:1.6; margin:0; }
-
-.cd-facts { display:flex; flex-wrap:wrap; gap:0; margin-top:32px; border-top:1px solid rgba(255,255,255,.14); padding-top:24px; }
-.cd-fact { padding-right:40px; margin-right:40px; border-right:1px solid rgba(255,255,255,.14); }
-.cd-fact:last-child { border-right:0; margin-right:0; padding-right:0; }
-.cd-fact h3 { font-family:'Bricolage Grotesque',sans-serif; font-size:1.15rem; margin:0 0 4px; }
-.cd-fact p { margin:0; color:#a9b6ae; font-size:.92rem; }
-
-.cd-body { max-width:1000px; margin:0 auto; padding:16px 24px 72px; }
-.cd-sec { padding:36px 0; border-bottom:1px solid var(--line); }
-.cd-sec:last-of-type { border-bottom:0; }
-.cd-sec h2 { font-family:'Bricolage Grotesque',sans-serif; font-size:1.55rem; font-weight:700; letter-spacing:-.01em; margin:0 0 1.25rem; }
-
-.cd-learn { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:20px 36px; }
-.cd-learn li { display:flex; gap:12px; line-height:1.55; }
-.cd-learn svg { flex:none; margin-top:4px; color:var(--brand); }
-
-.cd-chips { display:flex; flex-wrap:wrap; gap:10px; }
-.cd-chip { padding:8px 16px; border-radius:999px; background:#eef2ef; font-size:.95rem; }
-.cd-chip.tool { background:#fff; border:1.5px solid var(--line); }
-
-.cd-who { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
-.cd-who li { display:flex; gap:12px; align-items:flex-start; line-height:1.5; }
-.cd-who li::before { content:''; flex:none; width:8px; height:8px; margin-top:.55em; border-radius:50%; background:var(--orange); }
-
-.cd-sub { color:var(--muted); margin:-.5rem 0 1.25rem; }
-.cd-list { list-style:none; margin:0; padding:0; border:1.5px solid var(--line); border-radius:14px; overflow:hidden; }
-.cd-class { display:flex; align-items:center; gap:14px; padding:14px 18px; background:#fff; border-bottom:1px solid var(--line); }
-.cd-class:last-child { border-bottom:0; }
-.cd-num { flex:none; width:30px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
-.cd-ct { flex:1; min-width:0; }
-.cd-lock { flex:none; color:#8a978f; display:inline-flex; align-items:center; gap:6px; font-size:.85rem; }
-
-.cd-buy { margin-top:36px; background:#111113; color:#fff; border-radius:18px; padding:32px; display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
-.cd-buy h2 { font-family:'Bricolage Grotesque',sans-serif; font-size:1.5rem; margin:0 0 .4rem; }
-.cd-buy p { margin:0; color:#a9b6ae; max-width:42ch; line-height:1.5; }
-.cd-price { font-family:'Bricolage Grotesque',sans-serif; font-size:2.4rem; font-weight:700; letter-spacing:-.02em; margin-bottom:12px; text-align:right; }
-.cd-cta { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; min-width:220px; height:52px; padding:0 28px; border-radius:10px; background:var(--orange); color:#fff; font-weight:600; font-size:1.02rem; text-decoration:none; transition:filter .15s, transform .1s; }
-.cd-cta:hover { filter:brightness(1.1); color:#fff; }
-.cd-cta:active { transform:translateY(1px); }
-.cd-cta:focus-visible { outline:3px solid #fff; outline-offset:3px; }
-.cd-buyr { flex:none; }
-
-.cd-state { max-width:520px; margin:0 auto; text-align:center; padding:96px 24px; color:var(--muted); }
-.cd-state h1 { font-family:'Bricolage Grotesque',sans-serif; color:var(--ink); font-size:1.8rem; margin:0 0 .5rem; }
-.cd-btn { display:inline-block; margin-top:1.25rem; height:46px; line-height:46px; padding:0 22px; border:0; border-radius:10px; font:inherit; font-weight:600; color:#fff; cursor:pointer; text-decoration:none; background:linear-gradient(45deg,#158c43,#0a5a2b); }
-.cd-btn:hover { color:#fff; }
-
-.cd-skel { height:20px; border-radius:6px; margin-bottom:14px; background:linear-gradient(90deg,#e9eeea 25%,#f3f6f4 50%,#e9eeea 75%); background-size:200% 100%; animation:cd-sh 1.4s infinite; }
-@keyframes cd-sh { to { background-position:-200% 0; } }
-
-@media (max-width:720px) {
-  .cd-learn { grid-template-columns:1fr; }
-  .cd-fact { border-right:0; margin-right:0; padding-right:0; width:50%; margin-bottom:16px; }
-  .cd-buy { padding:24px; }
-  .cd-buyr { width:100%; }
-  .cd-price { text-align:left; }
-}
-@media (prefers-reduced-motion: reduce) { .cd * { animation:none !important; transition:none !important; } }
+.cd-head { font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif; letter-spacing:-0.02em; }
+.cd-mono { font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace; font-variant-numeric:tabular-nums; letter-spacing:0; }
 `;
 
+/* ---------- Shared class strings ---------- */
+const FOCUS =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+const BTN_PRIMARY = `inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-blue-700 ${FOCUS}`;
+const CARD = 'rounded-2xl border border-zinc-200 bg-white p-6 md:p-8';
+const H2 = 'cd-head text-xl font-semibold text-zinc-900';
+
+/* ---------- Icons ---------- */
 const Check = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
+    <motion.svg
+        variants={pop}
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="mt-0.5 flex-none text-emerald-500"
+    >
+        <path d="M20 6L9 17l-5-5" />
+    </motion.svg>
 );
 const Lock = ({ size = 16 }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 );
 
+/* Tactile press wrapper for links and buttons */
+const Press = ({ children, className = '' }) => (
+    <motion.div className={className} whileTap={{ scale: 0.98 }} transition={SPRING}>
+        {children}
+    </motion.div>
+);
+
 export default function CourseDetails() {
-    const { code } = useParams();
+    const { courseid } = useParams();
     const navigate = useNavigate();
+    const { isAuthenticated } = useAuth();
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [unavailable, setUnavailable] = useState(false);
+    const [orderState, setOrderState] = useState('buy'); // 'buy' | 'requested' | 'owned'
 
     const load = useCallback(async () => {
         setLoading(true);
         setError('');
         setUnavailable(false);
         try {
-            const response = await fetch(`${SUBJECT_URL}/${code}`, { method: 'POST' });
+            const response = await apiFetch(`/lms/subject/${courseid}`, { method: 'POST' });
             if (response.status === 404) { setCourse(null); return; }
             if (response.status === 403) { setUnavailable(true); return; }
             if (!response.ok) throw new Error('Request failed');
@@ -120,46 +109,86 @@ export default function CourseDetails() {
         } finally {
             setLoading(false);
         }
-    }, [code]);
+    }, [courseid]);
 
     useEffect(() => { load(); }, [load]);
+
+    useEffect(() => {
+        if (!isAuthenticated) { setOrderState('buy'); return; }
+        apiFetch('/lms/orders/mine', { method: 'POST' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                if (!data) return;
+                const codeNum = Number(courseid);
+                if (Array.isArray(data.courses) && data.courses.includes(codeNum)) {
+                    setOrderState('owned');
+                } else if (Array.isArray(data.orders) && data.orders.some((o) => o.courseCode === codeNum && o.status === 'pending')) {
+                    setOrderState('requested');
+                } else {
+                    setOrderState('buy');
+                }
+            })
+            .catch(() => { });
+    }, [isAuthenticated, courseid]);
 
     const goBack = () => navigate('/courses');
 
     const wrap = (children) => (
-        <div className="cd"><style>{css}</style>{children}</div>
+        <div className="cd min-h-screen bg-[#F8F9FA] text-zinc-900">
+            <style>{css}</style>
+            <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        </div>
     );
 
     // Course exists in the URL but is not open yet
     if (unavailable) {
         return wrap(
-            <div className="cd-state">
-                <h1>This course isn't available yet</h1>
-                <p>We're still preparing it. Right now, only Java and C++ are open.</p>
-                <Link to="/courses" className="cd-btn">Back to courses</Link>
-            </div>
+            <motion.div
+                className="mx-auto max-w-md px-6 py-24 text-center"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: EASE }}
+            >
+                <div className={CARD}>
+                    <h1 className="cd-head text-2xl font-bold">This course isn't available yet</h1>
+                    <p className="mt-2 leading-relaxed text-zinc-500">We're still preparing it. Right now, only Java and C++ are open.</p>
+                    <Press className="mt-6">
+                        <Link to="/courses" className={BTN_PRIMARY}>Back to courses</Link>
+                    </Press>
+                </div>
+            </motion.div>
         );
     }
 
     if (loading) {
         return wrap(
-            <div className="cd-body" aria-busy="true">
-                <div className="cd-skel" style={{ width: '40%', height: 36, marginTop: 40 }} />
-                <div className="cd-skel" style={{ width: '90%' }} />
-                <div className="cd-skel" style={{ width: '75%' }} />
+            <div className="mx-auto max-w-3xl px-6 py-16" aria-busy="true">
+                <div className="mb-6 h-9 w-2/5 animate-pulse rounded-lg bg-zinc-200" />
+                <div className="mb-3 h-5 w-[90%] animate-pulse rounded-md bg-zinc-200" />
+                <div className="h-5 w-3/4 animate-pulse rounded-md bg-zinc-200" />
             </div>
         );
     }
 
     if (error || !course) {
         return wrap(
-            <div className="cd-state" role="alert">
-                <h1>{error ? 'Something went wrong' : "We couldn't find this course"}</h1>
-                <p>{error || 'It may have been removed or the link is wrong.'}</p>
-                {error
-                    ? <button type="button" className="cd-btn" onClick={load}>Try again</button>
-                    : <Link to="/courses" className="cd-btn">Back to courses</Link>}
-            </div>
+            <motion.div
+                className="mx-auto max-w-md px-6 py-24 text-center"
+                role="alert"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: EASE }}
+            >
+                <div className={CARD}>
+                    <h1 className="cd-head text-2xl font-bold">{error ? 'Something went wrong' : "We couldn't find this course"}</h1>
+                    <p className="mt-2 leading-relaxed text-zinc-500">{error || 'It may have been removed or the link is wrong.'}</p>
+                    <Press className="mt-6">
+                        {error
+                            ? <button type="button" className={BTN_PRIMARY} onClick={load}>Try again</button>
+                            : <Link to="/courses" className={BTN_PRIMARY}>Back to courses</Link>}
+                    </Press>
+                </div>
+            </motion.div>
         );
     }
 
@@ -174,84 +203,208 @@ export default function CourseDetails() {
 
     return wrap(
         <>
-            <header className="cd-hero">
-                <div className="cd-in">
-                    <button type="button" className="cd-back" onClick={goBack}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-                        All courses
-                    </button>
-                    <div><span className="cd-code">Code {course.code}</span></div>
-                    <h1 className="cd-title">{course.name}</h1>
-                    <p className="cd-lead">{course.description}</p>
+            <NavBar />
 
-                    <div className="cd-facts">
-                        <div className="cd-fact"><h3>{content.level}</h3><p>{content.levelNote}</p></div>
-                        <div className="cd-fact"><h3>{content.schedule}</h3><p>{content.scheduleNote}</p></div>
-                        <div className="cd-fact"><h3>{classes.length} {classes.length === 1 ? 'class' : 'classes'}</h3><p>Full course content</p></div>
-                    </div>
-                </div>
+            {/* Hero */}
+            <header className="border-b border-zinc-200 bg-white px-6 pb-12 pt-24 md:pt-20">
+                <motion.div
+                    className="mx-auto max-w-6xl"
+                    variants={stagger(0.06)}
+                    initial="hidden"
+                    animate="show"
+                >
+                    <motion.div variants={rise}>
+                        <motion.button
+                            type="button"
+                            onClick={goBack}
+                            whileTap={{ scale: 0.98 }}
+                            transition={SPRING}
+                            className={`-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900 ${FOCUS}`}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+                            All courses
+                        </motion.button>
+                    </motion.div>
+
+                    <motion.div variants={rise} className="mt-8">
+                        <span className="cd-mono inline-block rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-500">
+                            Code {course.code}
+                        </span>
+                    </motion.div>
+
+                    <motion.h1
+                        variants={rise}
+                        className="cd-head mt-4 max-w-3xl text-4xl font-bold leading-[1.1] md:text-5xl"
+                    >
+                        {course.name}
+                    </motion.h1>
+                    <motion.p
+                        variants={rise}
+                        className="mt-4 max-w-2xl text-lg leading-relaxed text-zinc-600"
+                    >
+                        {course.description}
+                    </motion.p>
+
+                    <motion.div
+                        variants={rise}
+                        className="mt-10 grid divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-[#F8F9FA] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+                    >
+                        <div className="p-5">
+                            <h3 className="cd-head text-base font-semibold">{content.level}</h3>
+                            <p className="mt-1 text-sm text-zinc-500">{content.levelNote}</p>
+                        </div>
+                        <div className="p-5">
+                            <h3 className="cd-head text-base font-semibold">{content.schedule}</h3>
+                            <p className="mt-1 text-sm text-zinc-500">{content.scheduleNote}</p>
+                        </div>
+                        <div className="p-5">
+                            <h3 className="cd-head text-base font-semibold">
+                                <span className="cd-mono">{classes.length}</span> {classes.length === 1 ? 'class' : 'classes'}
+                            </h3>
+                            <p className="mt-1 text-sm text-zinc-500">Full course content</p>
+                        </div>
+                    </motion.div>
+                </motion.div>
             </header>
 
-            <main className="cd-body">
-                <section className="cd-sec">
-                    <h2>What you'll learn</h2>
-                    <ul className="cd-learn">
-                        {content.learn.map((t) => <li key={t}><Check /><span>{t}</span></li>)}
-                    </ul>
-                </section>
-
-                <section className="cd-sec">
-                    <h2>Skills you'll gain</h2>
-                    <div className="cd-chips">
-                        {content.skills.map((s) => <span key={s} className="cd-chip">{s}</span>)}
-                    </div>
-                </section>
-
-                <section className="cd-sec">
-                    <h2>Tools you'll learn</h2>
-                    <div className="cd-chips">
-                        {content.tools.map((t) => <span key={t} className="cd-chip tool">{t}</span>)}
-                    </div>
-                </section>
-
-                <section className="cd-sec">
-                    <h2>Who this course is for</h2>
-                    <ul className="cd-who">
-                        {content.audience.map((a) => <li key={a}>{a}</li>)}
-                    </ul>
-                </section>
-
-                <section className="cd-sec">
-                    <h2>What you'll be taught</h2>
-                    <p className="cd-sub">Every class in this course. Buy the course to unlock them all.</p>
-                    {classes.length === 0 ? (
-                        <p className="cd-sub">The class list is being prepared.</p>
-                    ) : (
-                        <ol className="cd-list">
-                            {classes.map((item, i) => (
-                                <li key={i} className="cd-class">
-                                    <span className="cd-num">{i + 1}</span>
-                                    <span className="cd-ct">{classTitle(item, i)}</span>
-                                    <span className="cd-lock"><Lock /> Locked</span>
-                                </li>
+            {/* Body */}
+            <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:py-14">
+                <div className="max-w-3xl space-y-6">
+                    <section className={CARD}>
+                        <h2 className={H2}>What you'll learn</h2>
+                        <motion.ul
+                            className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2"
+                            variants={stagger()}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true, margin: '-40px' }}
+                        >
+                            {content.learn.map((t) => (
+                                <motion.li key={t} variants={rise} className="flex gap-3 leading-relaxed text-zinc-700">
+                                    <Check />
+                                    <span>{t}</span>
+                                </motion.li>
                             ))}
-                        </ol>
-                    )}
+                        </motion.ul>
+                    </section>
 
-                    <div className="cd-buy">
-                        <div>
-                            <h2>Get full access to {course.name}</h2>
-                            <p>Unlock all {classes.length} classes. Tap Buy now and we'll talk you through getting started.</p>
+                    <section className={CARD}>
+                        <h2 className={H2}>Skills you'll gain</h2>
+                        <motion.div
+                            className="mt-5 flex flex-wrap gap-2"
+                            variants={stagger(0.03)}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true, margin: '-40px' }}
+                        >
+                            {content.skills.map((s) => (
+                                <motion.span
+                                    key={s}
+                                    variants={rise}
+                                    className="rounded-md bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-200"
+                                >
+                                    {s}
+                                </motion.span>
+                            ))}
+                        </motion.div>
+                    </section>
+
+                    <section className={CARD}>
+                        <h2 className={H2}>Tools you'll learn</h2>
+                        <motion.div
+                            className="mt-5 flex flex-wrap gap-2"
+                            variants={stagger(0.03)}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true, margin: '-40px' }}
+                        >
+                            {content.tools.map((t) => (
+                                <motion.span
+                                    key={t}
+                                    variants={rise}
+                                    className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:bg-zinc-100"
+                                >
+                                    {t}
+                                </motion.span>
+                            ))}
+                        </motion.div>
+                    </section>
+
+                    <section className={CARD}>
+                        <h2 className={H2}>Who this course is for</h2>
+                        <motion.ul
+                            className="mt-5 grid gap-3"
+                            variants={stagger()}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true, margin: '-40px' }}
+                        >
+                            {content.audience.map((a) => (
+                                <motion.li key={a} variants={rise} className="flex items-start gap-3 leading-relaxed text-zinc-700">
+                                    <span className="mt-[0.6em] h-1.5 w-1.5 flex-none rounded-full bg-blue-600" aria-hidden="true" />
+                                    {a}
+                                </motion.li>
+                            ))}
+                        </motion.ul>
+                    </section>
+
+                    <section className={CARD}>
+                        <h2 className={H2}>What you'll be taught</h2>
+                        <p className="mb-5 mt-2 leading-relaxed text-zinc-500">Every class in this course. Buy the course to unlock them all.</p>
+                        {classes.length === 0 ? (
+                            <p className="leading-relaxed text-zinc-500">The class list is being prepared.</p>
+                        ) : (
+                            <ClassPlayer classes={classes} contactTo={CONTACT_ROUTE} contactState={{ course: course.name, code: course.code }} />
+                        )}
+                    </section>
+                </div>
+
+                {/* Purchase: sticky on desktop, last on mobile */}
+                <motion.aside
+                    className="lg:sticky lg:top-24"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: EASE, delay: 0.2 }}
+                >
+                    <div className="rounded-2xl border border-zinc-200 bg-white p-6 md:p-8">
+                        <h2 className="cd-head text-lg font-semibold leading-snug">Get full access to {course.name}</h2>
+                        <p className="mt-2 text-sm leading-relaxed text-zinc-500">
+                            Unlock all <span className="cd-mono">{classes.length}</span> classes. Tap Buy now and we'll talk you through getting started.
+                        </p>
+
+                        <div className="cd-mono mt-6 text-3xl font-semibold text-zinc-900">
+                            {content.price ? `₹${Number(content.price).toLocaleString('en-IN')}` : 'Contact us'}
                         </div>
-                        <div className="cd-buyr">
-                            <div className="cd-price">{content.price ? `₹${Number(content.price).toLocaleString('en-IN')}` : 'Contact us'}</div>
-                            <Link to={CONTACT_ROUTE} state={{ course: course.name, code: course.code }} className="cd-cta">
-                                <Lock size={18} /> Buy now
-                            </Link>
+
+                        <div className="mt-5">
+                            {orderState === 'owned' ? (
+                                <Press>
+                                    <Link
+                                        to="/home"
+                                        className={`inline-flex h-11 w-full items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-6 text-[15px] font-semibold text-emerald-700 transition-colors duration-150 hover:bg-emerald-500/20 ${FOCUS}`}
+                                    >
+                                        You own this course →
+                                    </Link>
+                                </Press>
+                            ) : orderState === 'requested' ? (
+                                <span
+                                    className="inline-flex h-11 w-full cursor-default items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 px-6 text-[15px] font-semibold text-amber-700"
+                                >
+                                    Requested
+                                </span>
+                            ) : (
+                                <Press>
+                                    <Link to={`/buy/${courseid}`} className={BTN_PRIMARY}>
+                                        <Lock size={18} /> Buy now
+                                    </Link>
+                                </Press>
+                            )}
                         </div>
                     </div>
-                </section>
+                </motion.aside>
             </main>
+
+            <Footer />
         </>
     );
 }
