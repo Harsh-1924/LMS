@@ -1,51 +1,160 @@
-import React, { useState } from 'react'
-import FancyCarousel from 'react-fancy-circular-carousel';
-import 'react-fancy-circular-carousel/FancyCarousel.css';
-import './CircleCompo.css'
-import InfoOne from './InfoOne';
-import InfoTwo from './InfoTwo';
-import InfoThird from './InfoThird';
-import InfoFour from './InfoFour';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
 
-import image1 from '../../../src/assets/one.jpg';
-import image2 from '../../../src/assets/one.jpg';
-import image3 from '../../../src/assets/one.jpg';
-import image4 from '../../../src/assets/one.jpg';
+// ---- BRAND COLOURS: change these to match your palette --------------------
+const BRAND = '#f04800'; // orange used in the old component
+const INK = '#0a0a0a';
+const WHITE = '#ffffff';
+const TINT = '#ffd9c9'; // light tint of the brand colour
+const SOFT = '#ff8a5c'; // mid tint of the brand colour
+const IDLE_BG = '#f4f4f4'; // collapsed card background
 
-export default function App() {
-   const [focusElement, setFocusElement] = useState(0);
+// bg = open card, num = big number, accent = title + text, wave = wavy line
+const items = [
+   {
+      title: 'Learn at your pace',
+      text: 'Open a subject, read each topic and mark it done when you are ready.',
+      bg: BRAND, num: INK, accent: WHITE, wave: 'rgba(0,0,0,0.12)',
+   },
+   {
+      title: 'Teach your way',
+      text: 'Instructors add and edit topics any time, so the material stays current.',
+      bg: INK, num: BRAND, accent: WHITE, wave: 'rgba(255,255,255,0.10)',
+   },
+   {
+      title: 'Track your progress',
+      text: 'Completed topics turn green, so you always see what is left.',
+      bg: SOFT, num: INK, accent: INK, wave: 'rgba(0,0,0,0.10)',
+   },
+   {
+      title: 'Join the community',
+      text: 'Ask questions and get answers from classmates and educators.',
+      bg: TINT, num: BRAND, accent: INK, wave: 'rgba(240,72,0,0.18)',
+   },
+];
 
-   const images = [image1, image2, image3, image4];
-   const info = [<InfoOne />, <InfoTwo />, <InfoThird />, <InfoFour />];
+const n = items.length;
+const GAP = 12; // px gap between cards
+const EASE = 'cubic-bezier(.65,0,.35,1)'; // smooth in-out
+const DURATION = 800; // ms
+
+export default function CircleCompo() {
+   const [active, setActive] = useState(0);
+   const [strip, setStrip] = useState(72); // width of a collapsed card (px)
+   const [trackW, setTrackW] = useState(0); // width of the card row (px)
+   const trackRef = useRef(null);
+
+   // Responsive strip width
+   useEffect(() => {
+      const measure = () => setStrip(window.innerWidth < 768 ? 44 : 72);
+      measure();
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+   }, []);
+
+   // Width of the card row
+   useEffect(() => {
+      const el = trackRef.current;
+      if (!el) return;
+      const ro = new ResizeObserver(() => setTrackW(el.clientWidth));
+      ro.observe(el);
+      setTrackW(el.clientWidth);
+      return () => ro.disconnect();
+   }, []);
+
+   // Final width of the open card. Content inside uses this fixed width, so the text
+   // is revealed as the card grows instead of re-wrapping (that is what keeps it smooth).
+   const contentW = Math.max(0, trackW - (n - 1) * (strip + GAP));
+
    return (
-      <>
-         {/* <h2 className="text-center mt-3" style={{ fontFamily: 'cursive', fontSize: '2.5em', fontWeight: 'bold', color: '#00203FFF', textShadow: '2px 2px 4px rgba(0, 0, 0, 0.3)' }}>
-            Welcome to <span style={{ color: "#00203FFF" }}>SNEAK</span> <span style={{ color: "green" }}>SMART</span>
+      <section className="bg-white px-4 py-16 text-[#0a0a0a] md:px-8 md:py-24">
+         <h2 className="pb-8 text-center text-2xl font-medium md:text-3xl">
+            How it <span className="font-serif italic">works</span>
          </h2>
-         <p className='text-center' style={{ fontSize: '1.2em', fontStyle: 'italic', color: '#6c757d', marginTop: '10px' }}>
-            Start your learning career now
-         </p> */}
-         <div className='carousel'>
-            <div className='main'>
-               <FancyCarousel images={images} setFocusElement={setFocusElement} carouselRadius={200}
-                  peripheralImageRadius={40}
-                  centralImageRadius={50}
-                  focusElementStyling={{ border: '2px solid black' }}
-                  autoRotateTime={3}
-                  borderWidth={4}
-                  borderHexColor={'1c364f'} />
-               <div className="info-box-wrapper">
-                  <p> {info[focusElement]} </p>
-               </div>
-            </div>
-            {/* <div className='temp'>shfgewf</div>
-         <div className='temp'>jhfgwef</div>
-         <div className='temp'>sjfgsef</div>
-         <div className='temp'>efgewf</div>
-         <div className='temp'>ysfgef</div>
-         <div className='temp'>ayfgefef</div> */}
+
+         <div
+            ref={trackRef}
+            className="flex h-[420px] w-full select-none md:h-[500px]"
+            style={{ gap: GAP }}
+            role="tablist"
+            aria-label="Highlights"
+         >
+            {items.map((it, i) => {
+               const isActive = i === active;
+               return (
+                  <button
+                     key={it.title}
+                     type="button"
+                     role="tab"
+                     aria-selected={isActive}
+                     aria-label={it.title}
+                     onClick={() => setActive(i)}
+                     className="relative overflow-hidden rounded-2xl text-left will-change-[flex-grow] motion-reduce:!transition-none"
+                     style={{
+                        // basis is always the strip width; only flex-grow animates (0 -> 1),
+                        // so the open card takes all leftover space and the motion stays smooth
+                        flex: `${isActive ? 1 : 0} 0 ${strip}px`,
+                        minWidth: strip,
+                        backgroundColor: isActive ? it.bg : IDLE_BG,
+                        cursor: isActive ? 'default' : 'pointer',
+                        transition: `flex-grow ${DURATION}ms ${EASE}, background-color ${DURATION}ms ${EASE}`,
+                     }}
+                  >
+                     {/* Content layer: fixed width = open width */}
+                     <div className="absolute left-0 top-0 h-full" style={{ width: contentW }}>
+                        {/* Wavy line */}
+                        <svg
+                           viewBox="0 0 1000 400"
+                           preserveAspectRatio="none"
+                           className="pointer-events-none absolute inset-0 h-full w-full"
+                           aria-hidden="true"
+                        >
+                           <path
+                              d="M -40 300 C 40 120 200 80 270 220 C 330 340 430 330 500 190 C 560 70 590 -10 640 -10 C 700 -10 730 120 790 230 C 850 340 950 340 1040 200"
+                              fill="none"
+                              strokeWidth="90"
+                              style={{
+                                 stroke: isActive ? it.wave : '#d4d4d8',
+                                 transition: `stroke ${DURATION}ms ${EASE}`,
+                              }}
+                           />
+                        </svg>
+
+                        {/* Number: centred in the collapsed strip */}
+                        <span
+                           className="absolute left-0 top-4 block text-center text-5xl font-bold leading-none md:top-6 md:text-7xl"
+                           style={{
+                              width: strip,
+                              color: isActive ? it.num : INK,
+                              transition: `color ${DURATION}ms ${EASE}`,
+                           }}
+                        >
+                           {i + 1}
+                        </span>
+
+                        {/* Title + text: fade in after the card has started opening */}
+                        <div
+                           className="absolute top-0 h-full"
+                           style={{
+                              left: strip,
+                              right: 24,
+                              color: it.accent,
+                              opacity: isActive ? 1 : 0,
+                              transform: `translateX(${isActive ? 0 : 24}px)`,
+                              transition: `opacity 500ms ${EASE} ${isActive ? 300 : 0}ms, transform 600ms ${EASE} ${isActive ? 300 : 0}ms`,
+                           }}
+                        >
+                           <span className="mt-4 block font-serif text-3xl italic leading-tight md:mt-6 md:text-6xl">
+                              {it.title}
+                           </span>
+                           <span className="absolute bottom-6 left-0 block max-w-xl text-sm leading-relaxed md:bottom-10 md:text-lg">
+                              {it.text}
+                           </span>
+                        </div>
+                     </div>
+                  </button>
+               );
+            })}
          </div>
-      </>
-   )
+      </section>
+   );
 }

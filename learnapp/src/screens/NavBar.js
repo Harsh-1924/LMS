@@ -1,172 +1,126 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import styled from 'styled-components';
-import Loading from '../component/Loading';
 
-export default function NavBar() {
-   const [loading, setLoadingStatus] = useState(false);
-   let navigate = useNavigate();
+// Change the paths here if your routes are named differently
+export const mainLinks = [
+   { label: 'About', to: '/about' },
+   { label: 'Courses', to: '/courses' },
+   { label: 'Instructors', to: '/instructors' },
+   { label: 'Community', to: '/online' },
+];
 
-   const handleLogout = () => {
-      setLoadingStatus(true);
-      setTimeout(() => {
-         localStorage.clear();
-         setLoadingStatus(false);
-         navigate('/');
-      }, 2000);
-   };
-
-   const handleProfile = () => {
-      setLoadingStatus(true);
-      setTimeout(() => {
-         setLoadingStatus(false);
-         navigate('/userprofile');
-      }, 2000);
-   };
-
-   const handleHome = () => {
-      setLoadingStatus(true);
-      setTimeout(() => {
-         setLoadingStatus(false);
-         navigate( localStorage.getItem('isLearner') === "true" ?  '/home' : "/instructorhome");
-      }, 2000);
-   };
-
-   const handlePricing = () => {
-      setLoadingStatus(true);
-      setTimeout(() => {
-         setLoadingStatus(false);
-         navigate('/pricing');
-      }, 2000);
-   };
-
-   const handleOnlineCommunity = () => {
-      setLoadingStatus(true);
-      setTimeout(() => {
-         setLoadingStatus(false);
-         navigate('/online');
-      }, 2000);
-   }
-
-   return (
-      <NavWrapper>
-         {
-            !loading ?
-               <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
-                  <div className="container-fluid">
-                     <Link to='/' className="navbar-brand">
-                        <span className="brand-part1">SS </span>
-                        <span className="brand-part2">SNEAK</span>
-                        <span className="brand-part3"> SMART</span>
-                     </Link>
-                     <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
-                        <span className="navbar-toggler-icon"></span>
-                     </button>
-                     <div className="collapse navbar-collapse" id="navbarNavDropdown">
-                        <ul className="navbar-nav ms-auto">
-                           {
-                              !localStorage.getItem("authToken") ?
-                                 <>
-                                    <li className="nav-item">
-                                       <button className="nav-link btn btn-light" onClick={handlePricing} style={buttonStyle}>
-                                          Pricing
-                                       </button>
-                                    </li>
-                                    <li className="nav-item">
-                                       <Link className="nav-link btn btn-light" to='/signup' style={buttonStyle}>SignUp</Link>
-                                    </li>
-                                    <li className="nav-item">
-                                       <Link className="nav-link btn btn-light" to='/login' style={buttonStyle}>Login</Link>
-                                    </li>
-                                 </>
-                                 : ""
-                           }
-                           {
-                              localStorage.getItem("authToken") ?
-                                 <>
-                                    <li className="nav-item">
-                                       <button className="nav-link btn btn-light" onClick={handleHome} style={buttonStyle}>
-                                          {loading ? <Loading /> : 'Home'}
-                                       </button>
-                                    </li>
-                                    <li className="nav-item">
-                                       <button className="nav-link btn btn-light" onClick={handleProfile} style={buttonStyle}>Your Profile</button>
-                                    </li>
-                                    <li className="nav-item">
-                                       <button className="nav-link btn btn-light" onClick={handleLogout} style={buttonStyle}>
-                                          {loading ? <Loading /> : 'Logout'}
-                                       </button>
-                                    </li>
-                                 </>
-                                 : ""
-                           }
-                        </ul>
-                     </div>
-                  </div>
-               </nav>
-               : <Loading />
-         }
-      </NavWrapper>
+// Button with corner ticks on top-left and bottom-right
+function CornerButton({ children, to, onClick }) {
+   const cls =
+      'relative inline-block px-6 py-2 text-sm text-white transition hover:bg-white hover:text-black';
+   const corners = (
+      <>
+         <span className="pointer-events-none absolute left-0 top-0 h-2 w-2 border-l border-t border-white" />
+         <span className="pointer-events-none absolute bottom-0 right-0 h-2 w-2 border-b border-r border-white" />
+      </>
+   );
+   return to ? (
+      <Link to={to} onClick={onClick} className={cls}>{children}{corners}</Link>
+   ) : (
+      <button onClick={onClick} className={cls}>{children}{corners}</button>
    );
 }
 
-const NavWrapper = styled.div`
-   .navbar {
-      background: rgba(21, 140, 67, 0.8);
-      backdrop-filter: blur(20px);
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      transition: all 0.3s ease-in-out;
-   }
-   
-   .navbar-brand {
-      font-size: 24px;
-      font-weight: bold;
-      text-decoration: none;
-   }
+export default function NavBar() {
+   const [open, setOpen] = useState(false);
+   const [scrolled, setScrolled] = useState(false);
+   const navigate = useNavigate();
+   const isAuth = !!localStorage.getItem('authToken');
 
-   .brand-part1 {
-      color: #8cc084;
-   }
+   // index.css sets overflow on html and body, so the page may scroll inside
+   // <body> instead of the window. Capture-phase listener + max() covers both.
+   useEffect(() => {
+      const onScroll = () => {
+         const y = Math.max(
+            window.scrollY,
+            document.documentElement.scrollTop,
+            document.body.scrollTop
+         );
+         setScrolled(y > 10);
+      };
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+      return () => window.removeEventListener('scroll', onScroll, { capture: true });
+   }, []);
 
-   .brand-part2 {
-      border-bottom: 2px solid black;
-   }
+   const close = () => setOpen(false);
 
-   .brand-part3 {
-      color: #000000;
-      border-bottom: 2px solid #fff;
-   }
+   const handleLogout = () => {
+      localStorage.clear();
+      close();
+      navigate('/');
+   };
 
-   .nav-link {
-      color: #000000 !important;
-      background-color: rgba(221, 233, 243, 0.8);
-      border-radius: 5px;
-      transition: all 0.3s ease-in-out;
-      margin: 0 5px;
-   }
+   const linkCls = 'text-sm text-white/70 transition hover:text-white';
 
-   .nav-link:hover {
-      background-color: rgba(221, 233, 243, 1);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      transform: translateY(-2px);
-   }
+   return (
+      <nav
+         className={`sticky top-0 z-50 border-b text-white transition-colors duration-300 ${open
+            ? 'border-white/10 bg-[#0a0a0a]/90 backdrop-blur-lg'
+            : scrolled
+               ? 'border-white/10 bg-[#0a0a0a]/60 backdrop-blur-lg'
+               : 'border-transparent bg-[#0a0a0a]'
+            }`}
+      >
+         <div className="flex items-center justify-between gap-6 px-5 py-4 md:px-8">
+            <Link to="/" className="shrink-0 text-lg font-extrabold tracking-tight">
+               <span className="text-[#f04800]">SS</span> Sneak Smart
+            </Link>
 
-   .navbar-toggler {
-      border: none;
-   }
+            {/* Desktop links */}
+            <div className="hidden flex-1 items-center justify-center gap-8 md:flex">
+               {mainLinks.map((l) => (
+                  <Link key={l.label} to={l.to} className={linkCls}>{l.label}</Link>))}
+            </div>
 
-   .navbar-toggler-icon {
-      background-image: url('data:image/svg+xml;charset=utf8,%3Csvg viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath stroke="rgba%28168, 175, 181, 0.7%29" stroke-width="2" stroke-linecap="round" stroke-miterlimit="10" d="M4 7h22M4 15h22M4 23h22"/%3E%3C/svg%3E');
-   }
-`;
+            <div className="hidden items-center gap-6 md:flex">
+               {isAuth ? (
+                  <CornerButton onClick={handleLogout}>Logout</CornerButton>
+               ) : (
+                  <>
+                     <Link className={linkCls} to="/pricing">Pricing</Link>
+                     <Link className={linkCls} to="/login">Login</Link>
+                     <CornerButton to="/signup">Sign up</CornerButton>
+                  </>
+               )}
+            </div>
 
-const buttonStyle = {
-   backgroundColor: 'rgb(221, 233, 243)',
-   border: 'none',
-   padding: '10px 20px',
-   fontSize: '16px',
-   cursor: 'pointer',
-   borderRadius: '5px'
-};
+            {/* Mobile toggle */}
+            <button
+               className="text-2xl md:hidden"
+               aria-label="Toggle navigation"
+               aria-expanded={open}
+               onClick={() => setOpen(!open)}
+            >
+               {open ? '✕' : '☰'}
+            </button>
+         </div>
+
+         {/* Mobile menu */}
+         {open && (
+            <div className="flex flex-col gap-4 border-t border-white/10 px-5 py-5 md:hidden">
+               {mainLinks.map((l) => (
+                  <Link key={l.label} to={l.to} onClick={close}>{l.label}</Link>
+               ))}
+
+               <div className="h-px bg-white/10" />
+
+               {isAuth ? (
+                  <button className="text-left text-[#f04800]" onClick={handleLogout}>Logout</button>
+               ) : (
+                  <>
+                     <Link to="/pricing" onClick={close}>Pricing</Link>
+                     <Link to="/login" onClick={close}>Login</Link>
+                     <Link to="/signup" className="text-[#f04800]" onClick={close}>Sign up</Link>
+                  </>
+               )}
+            </div>
+         )}
+      </nav>
+   );
+}
