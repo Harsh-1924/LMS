@@ -9,7 +9,7 @@ const Router = express.Router();
 const User = require('../model/User');
 const Instructor = require('../model/Instructor');
 const SetPasswordToken = require('../model/SetPasswordToken');
-const { sendSetPasswordEmail } = require('../utils/orderMailer');
+const { sendSetPasswordEmail } = require('../utils/OrderMailer');
 
 const text = (v) => (typeof v === 'string' ? v : '');
 
