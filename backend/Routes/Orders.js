@@ -20,7 +20,7 @@ const Subject = require('../model/Subject');
 const Order = require('../model/OrderModal');
 const SetPasswordToken = require('../model/SetPasswordToken');
 const { authenticate, authorizeRoles } = require('../middleware/auth'); // ADJUST: the file that exports authenticate / authorizeRoles
-const { sendNewOrderEmail, sendSetPasswordEmail, sendCourseAddedEmail } = require('../utils/orderMailer');
+const { sendNewOrderEmail, sendSetPasswordEmail, sendCourseAddedEmail } = require('../utils/OrderMailer');
 
 const TOKEN_HOURS = 48;
 const adminOnly = [authenticate, authorizeRoles('admin')];
