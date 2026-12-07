@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, MotionConfig } from 'framer-motion';
 
 // Change these if your routes differ
-const BLOGS_URL = 'http://localhost:5000/lms/blogs'; // POST
+const BLOGS_URL = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/blogs`; // POST
 const ALL_BLOGS_ROUTE = '/blogs';
 const postRoute = (post) => `/blogs/${post.slug}`;
 

@@ -5,7 +5,7 @@ import NavBar from '../screens/NavBar';
 import Footer from '../component/Footer';
 
 // Change these if your routes differ
-const INSTRUCTOR_URL = 'http://localhost:5000/lms/instructor'; // POST /lms/instructor/:id
+const INSTRUCTOR_URL = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/instructor`; // POST /lms/instructor/:id
 const CONTACT_ROUTE = '/contact';
 
 /* Motion: only transform and opacity are animated. MotionConfig below respects prefers-reduced-motion. */

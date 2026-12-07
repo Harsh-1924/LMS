@@ -8,7 +8,7 @@ import Footer from '../component/Footer';
 import NavBar from './NavBar';
 
 // Change these if your routes differ
-const SUBJECT_URL = 'http://localhost:5000/lms/subject'; // POST /lms/subject/:code
+const SUBJECT_URL = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/subject`; // POST /lms/subject/:code
 const CONTACT_ROUTE = '/contact';
 
 // A class can be a plain string or an object, so read a title from either

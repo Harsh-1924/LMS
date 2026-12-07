@@ -5,7 +5,7 @@ import Footer from '../component/Footer';
 import NavBar from '../screens/NavBar';
 
 // Change these if your routes differ
-const BLOGS_URL = 'http://localhost:5000/lms/blogs'; // POST
+const BLOGS_URL = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/blogs`; // POST
 const postRoute = (post) => `/blogs/${post.slug}`;
 const FETCH_LIMIT = 50; // how many posts to ask the server for
 const PAGE_SIZE = 6; // cards shown before "Load more"

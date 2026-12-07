@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import NavBar from '../screens/NavBar';               // adjust paths to match your project
 import Footer from '../component/Footer';
 
-const API = 'http://localhost:5000/lms/community'; // change if your router is mounted elsewhere
+const API = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/community`; // change if your router is mounted elsewhere
 
 const PUBLIC_CHANNELS = [
     { id: 'all', label: 'All posts' },

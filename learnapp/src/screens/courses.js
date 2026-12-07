@@ -5,7 +5,7 @@ import Dropdown, { dropdownCss } from '../component/dropdown';
 import NavBar from './NavBar';
 
 // Change these two if your routes differ
-const SUBJECTS_URL = 'http://localhost:5000/lms/subjects';
+const SUBJECTS_URL = `${process.env.REACT_APP_API_URL || "http://localhost:5000"}/lms/subjects`;
 const courseRoute = (course) => `/course/${course.code}`;
 
 const SEARCH_DELAY = 350; // ms to wait after the last keystroke before filtering
