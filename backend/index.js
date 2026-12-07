@@ -53,6 +53,27 @@ const authLimiter = rateLimit({
   message: { success: false, error: 'Too many authentication attempts, please try again later.' },
 });
 
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://vercel.app',
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests with no origin (like Postman/curl) or matching allowed origins / any .vercel.app preview URL
+      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  })
+);
+
+
 // const { createCrawlerGuard } = require('./crawlGuard');
 
 // app.use(
